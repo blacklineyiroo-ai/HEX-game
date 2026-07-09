@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>HEXBORN — 헥스 게임</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+:root{
+  --bg: #0f1116;
+  --panel: #171a21;
+  --panel-2: #1d212a;
+  --line: #2a2f3a;
+  --line-soft: #232732;
+  --text: #e8eaf0;
+  --text-dim: #8b91a3;
+  --red: #ef4444;
+  --red-deep: #9f1d1d;
+  --red-glow: rgba(239,68,68,.55);
+  --blue: #3b82f6;
+  --blue-deep: #1447a8;
+  --blue-glow: rgba(59,130,246,.55);
+  --amber: #f5b942;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:
+    radial-gradient(circle at 15% 8%, rgba(59,130,246,.07), transparent 40%),
+    radial-gradient(circle at 88% 82%, rgba(239,68,68,.06), transparent 42%),
+    var(--bg);
+  color:var(--text);
+  font-family:'Inter',system-ui,sans-serif;
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+}
+#app{max-width:1320px;margin:0 auto;padding:0 0 40px;}
+
+/* ---------- topbar ---------- */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:18px 20px;border-bottom:1px solid var(--line-soft);
+  position:sticky;top:0;background:rgba(15,17,22,.85);backdrop-filter:blur(8px);z-index:5;
+}
+.brand{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:20px;letter-spacing:.02em;}
+.brand span{color:var(--amber);}
+.status{font-size:13px;color:var(--text-dim);font-family:'JetBrains Mono',monospace;}
+.topbar-actions button{
+  background:none;border:1px solid var(--line);color:var(--text-dim);
+  padding:7px 14px;border-radius:8px;font-size:13px;cursor:pointer;font-family:'Inter',sans-serif;
+  transition:.15s;
+}
+.topbar-actions button:hover{border-color:var(--amber);color:var(--amber);}
+
+/* ---------- overlays ---------- */
+.overlay{
+  position:fixed;inset:0;background:rgba(8,9,12,.78);backdrop-filter:blur(3px);
+  display:flex;align-items:center;justify-content:center;z-index:50;padding:20px;
+}
+.overlay.hidden{display:none;}
+.setup-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:16px;
+  max-width:560px;width:100%;padding:32px;max-height:88vh;overflow-y:auto;
+  box-shadow:0 30px 80px rgba(0,0,0,.5);
+}
+.setup-card h1{
+  font-family:'Space Grotesk',sans-serif;font-size:24px;margin:0 0 6px;
+}
+.setup-card .sub{color:var(--text-dim);font-size:14px;margin:0 0 20px;}
+.rules-box{
+  background:var(--panel-2);border:1px solid var(--line-soft);border-radius:10px;
+  padding:16px 18px;font-size:11.5px;line-height:1.65;color:#cfd3de;margin-bottom:22px;
+}
+.rules-box b{color:var(--text);}
+.rules-box .rr{color:var(--red);font-weight:600;}
+.rules-box .bb{color:var(--blue);font-weight:600;}
+.rules-box ul{margin:8px 0 0;padding-left:20px;}
+.setup-section{margin-bottom:22px;}
+.setup-section h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--text-dim);margin:0 0 10px;font-weight:600;}
+.color-choice{display:flex;gap:10px;}
+.color-btn{
+  flex:1;padding:14px 10px;border-radius:10px;border:2px solid var(--line);
+  background:var(--panel-2);color:var(--text);cursor:pointer;font-size:14px;font-weight:600;
+  transition:.15s;text-align:center;
+}
+.color-btn.red{border-color:var(--red-deep);}
+.color-btn.blue{border-color:var(--blue-deep);}
+.color-btn.selected.red{background:linear-gradient(160deg,var(--red),var(--red-deep));border-color:var(--red);color:#fff;box-shadow:0 0 0 3px var(--red-glow);}
+.color-btn.selected.blue{background:linear-gradient(160deg,var(--blue),var(--blue-deep));border-color:var(--blue);color:#fff;box-shadow:0 0 0 3px var(--blue-glow);}
+.diff-choice{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
+.diff-btn{
+  padding:10px 4px;border-radius:8px;border:1px solid var(--line);background:var(--panel-2);
+  color:var(--text-dim);font-size:12px;cursor:pointer;transition:.15s;font-weight:600;
+}
+.diff-btn .n{display:block;font-family:'JetBrains Mono',monospace;font-size:16px;color:var(--text);}
+.diff-btn.selected{border-color:var(--amber);background:rgba(245,185,66,.12);color:var(--amber);}
+.diff-btn.selected .n{color:var(--amber);}
+.start-btn{
+  width:100%;padding:14px;border-radius:10px;border:none;
+  background:linear-gradient(135deg,var(--amber),#e08a1f);color:#211404;
+  font-weight:700;font-size:15px;cursor:pointer;margin-top:4px;transition:.15s;
+  font-family:'Space Grotesk',sans-serif;
+}
+.start-btn:hover{filter:brightness(1.08);}
+
+.end-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:16px;
+  padding:36px 40px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.5);
+}
+#endTitle{font-family:'Space Grotesk',sans-serif;font-size:26px;margin:0 0 18px;}
+#endSub{color:var(--text-dim);font-size:14px;margin:-10px 0 20px;}
+.play-again-btn{
+  padding:12px 28px;border-radius:10px;border:none;background:linear-gradient(135deg,var(--amber),#e08a1f);
+  color:#211404;font-weight:700;font-size:14px;cursor:pointer;font-family:'Space Grotesk',sans-serif;
+}
+
+/* ---------- game area ---------- */
+.game-area{display:flex;gap:24px;padding:24px 20px 0;align-items:flex-start;flex-wrap:wrap;}
+.board-wrap{
+  flex:3;min-width:420px;background:var(--panel);border:1px solid var(--line-soft);
+  border-radius:16px;padding:22px;position:relative;
+}
+#board{width:100%;height:auto;display:block;max-height:78vh;}
+.hexcell{fill:#232733;stroke:#333947;stroke-width:1.5;cursor:pointer;transition:fill .1s;}
+.hexcell:hover{fill:#2b3040;}
+.hexcell.red{fill:var(--red);stroke:#7a1414;}
+.hexcell.blue{fill:var(--blue);stroke:#0d3a86;}
+.hexcell.disabled{cursor:default;}
+.hexcell.disabled:hover{fill:#232733;}
+.hexcell.edge-red{stroke:#c33;stroke-width:2.5;}
+.hexcell.edge-blue{stroke:#3576e0;stroke-width:2.5;}
+.hexcell.hint{stroke:var(--amber);stroke-width:4;}
+.hexcell.winpath{animation:pulseWin 1s ease-in-out infinite alternate;}
+@keyframes pulseWin{from{filter:drop-shadow(0 0 2px currentColor);}to{filter:drop-shadow(0 0 10px currentColor) brightness(1.3);}}
+.edge-label{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.06em;fill:var(--text-dim);}
+
+.win-prob{margin-top:16px;}
+.win-prob-label{font-size:11px;color:var(--text-dim);display:flex;justify-content:space-between;margin-bottom:5px;font-family:'JetBrains Mono',monospace;}
+.win-prob-bar{height:8px;border-radius:5px;overflow:hidden;display:flex;background:var(--line-soft);}
+.win-prob-bar .r{background:linear-gradient(90deg,var(--red-deep),var(--red));transition:width .4s;}
+.win-prob-bar .b{background:linear-gradient(90deg,var(--blue),var(--blue-deep));transition:width .4s;}
+.win-prob-note{font-size:10.5px;color:#5c6274;margin-top:6px;text-align:center;}
+
+.side-panel{
+  width:220px;flex-shrink:0;display:flex;flex-direction:column;gap:14px;
+}
+.turn-card{
+  background:var(--panel);border:1px solid var(--line-soft);border-radius:14px;padding:18px;
+}
+.turn-card .tlabel{font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;}
+.turn-now{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600;font-family:'Space Grotesk',sans-serif;}
+.dot{width:16px;height:16px;border-radius:50%;flex-shrink:0;}
+.dot.red{background:var(--red);box-shadow:0 0 10px var(--red-glow);}
+.dot.blue{background:var(--blue);box-shadow:0 0 10px var(--blue-glow);}
+.dot.thinking{animation:blink 1s infinite;}
+@keyframes blink{50%{opacity:.35;}}
+.meta-row{display:flex;justify-content:space-between;font-size:12px;color:var(--text-dim);margin-top:10px;font-family:'JetBrains Mono',monospace;}
+
+.panel-btn{
+  width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);
+  background:var(--panel-2);color:var(--text);font-size:14px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;transition:.15s;font-weight:600;
+}
+.panel-btn:hover{border-color:var(--amber);color:var(--amber);}
+.panel-btn:disabled{opacity:.4;cursor:not-allowed;}
+.panel-btn:disabled:hover{border-color:var(--line);color:var(--text);}
+
+.legend{
+  background:var(--panel);border:1px solid var(--line-soft);border-radius:14px;padding:16px 18px;
+  font-size:12.5px;color:var(--text-dim);line-height:1.7;
+}
+.legend b{color:var(--text);}
+.legend .rr{color:var(--red);}
+.legend .bb{color:var(--blue);}
+
+@media(max-width:720px){
+  .game-area{flex-direction:column;}
+  .side-panel{width:100%;flex-direction:row;flex-wrap:wrap;}
+  .turn-card{flex:1 1 100%;}
+  .panel-btn{flex:1;}
+  .legend{flex:1 1 100%;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="topbar">
+    <div class="brand">HEX<span>BORN</span></div>
+    <div class="status" id="statusText">설정 중…</div>
+    <div class="topbar-actions"><button id="rulesBtn">규칙 보기</button></div>
+  </div>
+
+  <!-- SETUP OVERLAY -->
+  <div class="overlay" id="setupOverlay">
+    <div class="setup-card">
+      <h1>헥스(Hex)를 시작하기 전에</h1>
+      <p class="sub">규칙은 간단하지만 파고들수록 깊은 연결 게임입니다.</p>
+
+      <div class="rules-box" id="rulesText">
+        육각형 칸이 마름모 모양으로 배열된 판 위에서, 두 사람이 번갈아 자신의 색 돌을 하나씩 놓습니다.
+        <b>자신의 두 변을 끊기지 않은 사슬로 먼저 연결하면 승리</b>합니다.
+        <ul>
+          <li><span class="rr">빨강</span>은 <b>위쪽 변 ↔ 아래쪽 변</b>을 연결하면 이깁니다.</li>
+          <li><span class="bb">파랑</span>은 <b>왼쪽 변 ↔ 오른쪽 변</b>을 연결하면 이깁니다.</li>
+          <li>이미 돌이 놓인 칸에는 둘 수 없고, 놓은 돌은 옮기거나 뺄 수 없습니다.</li>
+          <li>육각형 보드의 특성상 <b>무승부는 존재하지 않습니다</b> — 판이 다 채워지기 전에 반드시 한쪽이 이깁니다.</li>
+          <li>각 칸은 최대 6개의 이웃(상하좌우 + 대각선 2방향)과 연결됩니다.</li>
+        </ul>
+        <div style="margin-top:10px;color:#9aa0b2;">
+          💡 <b>팁</b>: 두 칸을 사이에 두고 그 사이 두 칸이 모두 비어 있으면, 상대가 하나를 막아도 다른 하나로 이을 수 있는 <b>'다리(bridge)'</b> 모양이 됩니다. 이 형태를 적극적으로 활용해보세요.
+        </div>
+      </div>
+
+      <div class="setup-section">
+        <h2>내 색깔 선택</h2>
+        <div class="color-choice">
+          <button class="color-btn red" data-color="red">🔴 빨강<br><span style="font-weight:400;font-size:12px;">위 ↔ 아래 연결</span></button>
+          <button class="color-btn blue selected" data-color="blue">🔵 파랑<br><span style="font-weight:400;font-size:12px;">왼쪽 ↔ 오른쪽 연결</span></button>
+        </div>
+      </div>
+
+      <div class="setup-section">
+        <h2>상대 난이도</h2>
+        <div class="diff-choice" id="diffChoice">
+          <button class="diff-btn" data-level="1"><span class="n">1</span>입문</button>
+          <button class="diff-btn" data-level="2"><span class="n">2</span>쉬움</button>
+          <button class="diff-btn selected" data-level="3"><span class="n">3</span>보통</button>
+          <button class="diff-btn" data-level="4"><span class="n">4</span>어려움</button>
+          <button class="diff-btn" data-level="5"><span class="n">5</span>마스터</button>
+        </div>
+      </div>
+
+      <button class="start-btn" id="startBtn">게임 시작</button>
+    </div>
+  </div>
+
+  <!-- END OVERLAY -->
+  <div class="overlay hidden" id="endOverlay">
+    <div class="end-card">
+      <h2 id="endTitle">🔴 빨강 승리!</h2>
+      <div id="endSub"></div>
+      <button class="play-again-btn" id="playAgainBtn">다시 하기</button>
+    </div>
+  </div>
+
+  <div class="game-area">
+    <div class="board-wrap">
+      <svg id="board" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="win-prob">
+        <div class="win-prob-label"><span id="wpRedLabel" style="color:var(--red)">빨강 50%</span><span id="wpBlueLabel" style="color:var(--blue)">파랑 50%</span></div>
+        <div class="win-prob-bar"><div class="r" id="wpRedBar" style="width:50%"></div><div class="b" id="wpBlueBar" style="width:50%"></div></div>
+        <div class="win-prob-note">추정 승률 (경로 길이 기반 휴리스틱 · 참고용)</div>
+      </div>
+    </div>
+
+    <div class="side-panel">
+      <div class="turn-card">
+        <div class="tlabel">현재 차례</div>
+        <div class="turn-now" id="turnNow"><span class="dot red"></span><span id="turnText">빨강 차례</span></div>
+        <div class="meta-row"><span id="moveCount">0수</span><span id="diffLabel">난이도 3</span></div>
+      </div>
+      <button class="panel-btn" id="hintBtn">💡 힌트 보기</button>
+      <button class="panel-btn" id="newGameBtn">🔄 새 게임 / 설정 변경</button>
+      <div class="legend">
+        <div><span class="rr">●</span> <b>빨강</b>: 위·아래 변 연결</div>
+        <div><span class="bb">●</span> <b>파랑</b>: 왼쪽·오른쪽 변 연결</div>
+        <div style="margin-top:8px;">칸을 클릭해 돌을 놓으세요. 힌트 버튼을 누르면 추천 수가 노란 테두리로 표시됩니다.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+"use strict";
+
+const N = 11;               // board size (N x N)
+const RED = 1, BLUE = 2;
+const DIRS = [[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]]; // [dc, dr]
+
+let state = {
+  board: null,
+  current: RED,
+  human: BLUE,
+  ai: RED,
+  level: 3,
+  over: false,
+  winner: null,
+  thinking: false,
+  moveNo: 0,
+};
+
+// ---------- board helpers ----------
+function emptyBoard(){
+  const b = [];
+  for(let r=0;r<N;r++){ b.push(new Array(N).fill(0)); }
+  return b;
+}
+function cloneBoard(b){ return b.map(row=>row.slice()); }
+function inBounds(r,c){ return r>=0 && r<N && c>=0 && c<N; }
+function otherPlayer(p){ return p===RED?BLUE:RED; }
+function emptyCells(b){
+  const cells = [];
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(b[r][c]===0) cells.push([r,c]);
+  return cells;
+}
+
+function checkWin(b, player){
+  const visited = Array.from({length:N},()=>new Array(N).fill(false));
+  const stack = [];
+  if(player===RED){
+    for(let c=0;c<N;c++) if(b[0][c]===RED){ stack.push([0,c]); visited[0][c]=true; }
+  } else {
+    for(let r=0;r<N;r++) if(b[r][0]===BLUE){ stack.push([r,0]); visited[r][0]=true; }
+  }
+  while(stack.length){
+    const [r,c] = stack.pop();
+    if(player===RED && r===N-1) return true;
+    if(player===BLUE && c===N-1) return true;
+    for(const [dc,dr] of DIRS){
+      const nr=r+dr, nc=c+dc;
+      if(inBounds(nr,nc) && !visited[nr][nc] && b[nr][nc]===player){
+        visited[nr][nc]=true; stack.push([nr,nc]);
+      }
+    }
+  }
+  return false;
+}
+
+function getWinPath(b, player){
+  const visited = Array.from({length:N},()=>new Array(N).fill(false));
+  const parent = {};
+  const stack = [];
+  function key(r,c){ return r+"_"+c; }
+  if(player===RED){
+    for(let c=0;c<N;c++) if(b[0][c]===RED){ stack.push([0,c]); visited[0][c]=true; parent[key(0,c)]=null; }
+  } else {
+    for(let r=0;r<N;r++) if(b[r][0]===BLUE){ stack.push([r,0]); visited[r][0]=true; parent[key(r,0)]=null; }
+  }
+  while(stack.length){
+    const [r,c] = stack.pop();
+    const win = (player===RED && r===N-1) || (player===BLUE && c===N-1);
+    if(win){
+      const path = [];
+      let k = key(r,c);
+      let cur = [r,c];
+      path.push(cur);
+      while(parent[k]!==null){
+        cur = parent[k];
+        path.push(cur);
+        k = key(cur[0],cur[1]);
+      }
+      return path;
+    }
+    for(const [dc,dr] of DIRS){
+      const nr=r+dr, nc=c+dc;
+      if(inBounds(nr,nc) && !visited[nr][nc] && b[nr][nc]===player){
+        visited[nr][nc]=true; parent[key(nr,nc)]=[r,c]; stack.push([nr,nc]);
+      }
+    }
+  }
+  return [];
+}
+
+// 0-1 BFS shortest "effective path" for player (0 cost own stone, 1 cost empty, blocked by opponent)
+function shortestPath(b, player){
+  const INF = Infinity;
+  const dist = Array.from({length:N},()=>new Array(N).fill(INF));
+  const deque = [];
+  function cost(r,c){
+    const v = b[r][c];
+    if(v && v!==player) return INF;
+    return v===player ? 0 : 1;
+  }
+  if(player===RED){
+    for(let c=0;c<N;c++){
+      const cst = cost(0,c);
+      if(cst<dist[0][c]){ dist[0][c]=cst; if(cst===0) deque.unshift([0,c]); else deque.push([0,c]); }
+    }
+  } else {
+    for(let r=0;r<N;r++){
+      const cst = cost(r,0);
+      if(cst<dist[r][0]){ dist[r][0]=cst; if(cst===0) deque.unshift([r,0]); else deque.push([r,0]); }
+    }
+  }
+  while(deque.length){
+    const [r,c] = deque.shift();
+    const du = dist[r][c];
+    for(const [dc,dr] of DIRS){
+      const nr=r+dr, nc=c+dc;
+      if(!inBounds(nr,nc)) continue;
+      const w = cost(nr,nc);
+      if(w===INF) continue;
+      const nd = du + w;
+      if(nd < dist[nr][nc]){
+        dist[nr][nc] = nd;
+        if(w===0) deque.unshift([nr,nc]); else deque.push([nr,nc]);
+      }
+    }
+  }
+  let best = INF;
+  if(player===RED){ for(let c=0;c<N;c++) best = Math.min(best, dist[N-1][c]); }
+  else { for(let r=0;r<N;r++) best = Math.min(best, dist[r][N-1]); }
+  return best;
+}
+
+function evaluateFor(b, player){
+  const opp = otherPlayer(player);
+  const dOpp = shortestPath(b, opp);
+  const dOwn = shortestPath(b, player);
+  return dOpp - dOwn;
+}
+
+function winProbabilities(b){
+  const dRed = shortestPath(b, RED);
+  const dBlue = shortestPath(b, BLUE);
+  const diff = dBlue - dRed; // positive favors red
+  const k = 0.45;
+  const pRed = 1/(1+Math.exp(-k*diff));
+  return { red: pRed, blue: 1-pRed };
+}
+
+// ---------- AI ----------
+function bestMoveHeuristic(b, player, opts){
+  opts = opts || {};
+  const noise = opts.noise || 0;
+  let moves = emptyCells(b);
+  let best = null, bestScore = -Infinity;
+  for(const [r,c] of moves){
+    const nb = cloneBoard(b);
+    nb[r][c] = player;
+    let score = evaluateFor(nb, player);
+    score += (Math.random()-0.5) * 2 * noise;
+    if(score > bestScore){ bestScore = score; best = [r,c]; }
+  }
+  return best;
+}
+
+function aiChooseMove(b, player, level){
+  const opp = otherPlayer(player);
+  let candidates = emptyCells(b);
+
+  const takeWinChance = [0.55, 0.85, 1, 1, 1][level-1];
+  const blockChance   = [0.25, 0.6, 0.85, 1, 1][level-1];
+  const noiseScale    = [11, 6.5, 3.5, 1.2, 0][level-1];
+
+  // 1. winning move available?
+  const winMoves = candidates.filter(([r,c])=>{
+    const nb = cloneBoard(b); nb[r][c]=player;
+    return checkWin(nb, player);
+  });
+  if(winMoves.length){
+    if(Math.random() < takeWinChance){
+      return winMoves[Math.floor(Math.random()*winMoves.length)];
+    } else {
+      // simulate "missing" it this turn
+      const set = new Set(winMoves.map(m=>m.join(',')));
+      candidates = candidates.filter(m=>!set.has(m.join(',')));
+    }
+  }
+
+  // 2. must-block?
+  const oppWinMoves = candidates.filter(([r,c])=>{
+    const nb = cloneBoard(b); nb[r][c]=opp;
+    return checkWin(nb, opp);
+  });
+  if(oppWinMoves.length===1 && Math.random()<blockChance){
+    return oppWinMoves[0];
+  }
+
+  // 3. heuristic scoring with noise
+  if(candidates.length===0) candidates = emptyCells(b);
+  let best = null, bestScore = -Infinity;
+  for(const [r,c] of candidates){
+    const nb = cloneBoard(b);
+    nb[r][c] = player;
+    let score = evaluateFor(nb, player);
+    score += (Math.random()-0.5) * 2 * noiseScale;
+    if(score > bestScore){ bestScore = score; best = [r,c]; }
+  }
+  return best;
+}
+
+// ---------- geometry / rendering ----------
+const SIZE = 27; // hex circumradius
+let cellCenters = []; // [r][c] -> {x,y}
+let svgEl, boardPadding = 46;
+let viewBoxData = null;
+
+function buildGeometry(){
+  cellCenters = Array.from({length:N},()=>new Array(N));
+  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+  for(let r=0;r<N;r++){
+    for(let c=0;c<N;c++){
+      const x = SIZE*Math.sqrt(3)*(c + r/2);
+      const y = SIZE*1.5*r;
+      cellCenters[r][c] = {x,y};
+      minX = Math.min(minX,x-SIZE); maxX = Math.max(maxX,x+SIZE);
+      minY = Math.min(minY,y-SIZE); maxY = Math.max(maxY,y+SIZE);
+    }
+  }
+  viewBoxData = {
+    x: minX - boardPadding, y: minY - boardPadding,
+    w: (maxX-minX) + boardPadding*2, h: (maxY-minY) + boardPadding*2
+  };
+}
+
+function hexPoints(cx,cy){
+  const pts = [];
+  for(let i=0;i<6;i++){
+    const ang = Math.PI/180*(60*i-90);
+    pts.push((cx+SIZE*Math.cos(ang)).toFixed(2)+","+(cy+SIZE*Math.sin(ang)).toFixed(2));
+  }
+  return pts.join(" ");
+}
+
+function buildSVG(){
+  svgEl = document.getElementById('board');
+  svgEl.innerHTML = '';
+  svgEl.setAttribute('viewBox', `${viewBoxData.x} ${viewBoxData.y} ${viewBoxData.w} ${viewBoxData.h}`);
+  const ns = "http://www.w3.org/2000/svg";
+
+  for(let r=0;r<N;r++){
+    for(let c=0;c<N;c++){
+      const {x,y} = cellCenters[r][c];
+      const poly = document.createElementNS(ns,'polygon');
+      poly.setAttribute('points', hexPoints(x,y));
+      poly.classList.add('hexcell');
+      if(r===0 || r===N-1) poly.classList.add('edge-red');
+      if(c===0 || c===N-1) poly.classList.add('edge-blue');
+      poly.dataset.r = r; poly.dataset.c = c;
+      poly.addEventListener('click', onCellClick);
+      svgEl.appendChild(poly);
+    }
+  }
+
+  // edge direction labels
+  const topC = cellCenters[0][Math.floor(N/2)];
+  const botC = cellCenters[N-1][Math.floor(N/2)];
+  const leftC = cellCenters[Math.floor(N/2)][0];
+  const rightC = cellCenters[Math.floor(N/2)][N-1];
+  addLabel(topC.x, topC.y - SIZE*2.1, "▲ 빨강", "#ef4444");
+  addLabel(botC.x, botC.y + SIZE*2.3, "▼ 빨강", "#ef4444");
+  addLabel(leftC.x - SIZE*2.0, leftC.y, "◀ 파랑", "#3b82f6");
+  addLabel(rightC.x + SIZE*2.0, rightC.y, "파랑 ▶", "#3b82f6");
+}
+
+function addLabel(x,y,text,color){
+  const ns = "http://www.w3.org/2000/svg";
+  const t = document.createElementNS(ns,'text');
+  t.setAttribute('x',x); t.setAttribute('y',y);
+  t.setAttribute('text-anchor','middle');
+  t.setAttribute('fill',color);
+  t.classList.add('edge-label');
+  t.style.fontWeight = '700';
+  t.textContent = text;
+  svgEl.appendChild(t);
+}
+
+function cellPoly(r,c){
+  return svgEl.querySelector(`polygon[data-r="${r}"][data-c="${c}"]`);
+}
+
+function renderBoard(){
+  for(let r=0;r<N;r++){
+    for(let c=0;c<N;c++){
+      const poly = cellPoly(r,c);
+      poly.classList.remove('red','blue','hint','winpath','disabled');
+      const v = state.board[r][c];
+      if(v===RED) poly.classList.add('red');
+      else if(v===BLUE) poly.classList.add('blue');
+      if(state.over || state.thinking || state.current!==state.human) poly.classList.add('disabled');
+    }
+  }
+  renderStatus();
+  renderWinProb();
+}
+
+function renderStatus(){
+  const turnText = document.getElementById('turnText');
+  const dotEl = document.querySelector('#turnNow .dot');
+  const statusText = document.getElementById('statusText');
+  const moveCount = document.getElementById('moveCount');
+  const diffLabel = document.getElementById('diffLabel');
+  const diffNames = ['입문','쉬움','보통','어려움','마스터'];
+
+  dotEl.classList.remove('red','blue','thinking');
+  dotEl.classList.add(state.current===RED?'red':'blue');
+
+  if(state.over){
+    turnText.textContent = (state.winner===RED?'빨강':'파랑') + ' 승리!';
+    statusText.textContent = '게임 종료';
+  } else if(state.thinking){
+    turnText.textContent = 'AI 생각 중…';
+    dotEl.classList.add('thinking');
+    statusText.textContent = '상대가 수를 두는 중…';
+  } else {
+    const who = state.current===state.human ? '내' : 'AI';
+    turnText.textContent = (state.current===RED?'빨강':'파랑') + ` 차례 (${who})`;
+    statusText.textContent = state.current===state.human ? '당신의 차례입니다' : '상대의 차례입니다';
+  }
+  moveCount.textContent = state.moveNo + '수';
+  diffLabel.textContent = '난이도 ' + state.level + ' · ' + diffNames[state.level-1];
+}
+
+function renderWinProb(){
+  const p = winProbabilities(state.board);
+  const rPct = Math.round(p.red*100);
+  const bPct = 100-rPct;
+  document.getElementById('wpRedLabel').textContent = `빨강 ${rPct}%`;
+  document.getElementById('wpBlueLabel').textContent = `파랑 ${bPct}%`;
+  document.getElementById('wpRedBar').style.width = rPct+'%';
+  document.getElementById('wpBlueBar').style.width = bPct+'%';
+}
+
+// ---------- game flow ----------
+function onCellClick(e){
+  if(state.over || state.thinking) return;
+  if(state.current !== state.human) return;
+  const r = parseInt(e.target.dataset.r), c = parseInt(e.target.dataset.c);
+  if(state.board[r][c] !== 0) return;
+  playMove(r,c,state.current);
+}
+
+function playMove(r,c,player){
+  state.board[r][c] = player;
+  state.moveNo++;
+  clearHint();
+  if(checkWin(state.board, player)){
+    state.over = true; state.winner = player;
+    renderBoard();
+    highlightWinPath(player);
+    showEndOverlay(player);
+    return;
+  }
+  state.current = otherPlayer(player);
+  renderBoard();
+  if(!state.over && state.current !== state.human){
+    scheduleAiMove();
+  }
+}
+
+function scheduleAiMove(){
+  state.thinking = true;
+  renderStatus();
+  setTimeout(()=>{
+    const b = state.board;
+    const mv = aiChooseMove(b, state.ai, state.level);
+    state.thinking = false;
+    if(mv){ playMove(mv[0], mv[1], state.ai); }
+  }, 420 + Math.random()*380);
+}
+
+function highlightWinPath(player){
+  const path = getWinPath(state.board, player);
+  for(const [r,c] of path){
+    const poly = cellPoly(r,c);
+    poly.classList.add('winpath');
+    poly.style.color = player===RED ? 'var(--red)' : 'var(--blue)';
+  }
+}
+
+function showEndOverlay(player){
+  const overlay = document.getElementById('endOverlay');
+  const title = document.getElementById('endTitle');
+  const sub = document.getElementById('endSub');
+  const youWon = player === state.human;
+  title.textContent = (player===RED ? '🔴 빨강' : '🔵 파랑') + ' 승리!';
+  sub.textContent = youWon ? '축하합니다, 당신이 이겼습니다!' : 'AI가 승리했습니다. 다시 도전해보세요!';
+  overlay.classList.remove('hidden');
+}
+
+let hintCell = null;
+function clearHint(){
+  if(hintCell){
+    const poly = cellPoly(hintCell[0], hintCell[1]);
+    if(poly) poly.classList.remove('hint');
+    hintCell = null;
+  }
+}
+function showHint(){
+  if(state.over || state.thinking || state.current!==state.human) return;
+  clearHint();
+  const mv = bestMoveHeuristic(state.board, state.human, {noise:0});
+  if(!mv) return;
+  hintCell = mv;
+  cellPoly(mv[0],mv[1]).classList.add('hint');
+}
+
+// ---------- setup screen wiring ----------
+let setupColor = 'blue';
+let setupLevel = 3;
+
+function wireSetup(){
+  document.querySelectorAll('.color-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('.color-btn').forEach(b=>b.classList.remove('selected'));
+      btn.classList.add('selected');
+      setupColor = btn.dataset.color;
+    });
+  });
+  document.querySelectorAll('.diff-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('.diff-btn').forEach(b=>b.classList.remove('selected'));
+      btn.classList.add('selected');
+      setupLevel = parseInt(btn.dataset.level);
+    });
+  });
+  document.getElementById('startBtn').addEventListener('click', startGame);
+}
+
+function startGame(){
+  state.board = emptyBoard();
+  state.human = setupColor === 'red' ? RED : BLUE;
+  state.ai = otherPlayer(state.human);
+  state.level = setupLevel;
+  state.current = RED; // red always moves first
+  state.over = false;
+  state.winner = null;
+  state.thinking = false;
+  state.moveNo = 0;
+  hintCell = null;
+
+  document.getElementById('setupOverlay').classList.add('hidden');
+  document.getElementById('endOverlay').classList.add('hidden');
+
+  buildGeometry();
+  buildSVG();
+  renderBoard();
+
+  if(state.current !== state.human){
+    scheduleAiMove();
+  }
+}
+
+function openSetupOverlay(){
+  document.getElementById('setupOverlay').classList.remove('hidden');
+}
+
+// ---------- misc buttons ----------
+document.addEventListener('DOMContentLoaded', ()=>{
+  wireSetup();
+  document.getElementById('hintBtn').addEventListener('click', showHint);
+  document.getElementById('newGameBtn').addEventListener('click', ()=>{
+    document.getElementById('endOverlay').classList.add('hidden');
+    openSetupOverlay();
+  });
+  document.getElementById('playAgainBtn').addEventListener('click', ()=>{
+    document.getElementById('endOverlay').classList.add('hidden');
+    openSetupOverlay();
+  });
+  document.getElementById('rulesBtn').addEventListener('click', openSetupOverlay);
+
+  // draw an idle placeholder board behind the setup overlay
+  buildGeometry();
+  state.board = emptyBoard();
+  buildSVG();
+  renderWinProb();
+});
+
+})();
+</script>
+</body>
+</html>
